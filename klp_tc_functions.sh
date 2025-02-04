@@ -85,12 +85,24 @@ EOF
 function klp_compile_module() {
     local SRC_FILE="$1"
     local OUTPUT_DIR="$(dirname "$1")"
+    local BUILD_DIR
+
+    for path in /lib/modules/$(uname -r)/build /usr/lib/modules/$(uname -r)/build; do
+        if [ -d "$path" ]; then
+            BUILD_DIR="$path"
+            break
+        fi
+    done
+
+    if [ -z "$BUILD_DIR" ]; then
+        echo "Error: Kernel build directory not found" 1>&2
+        return 1
+    fi
 
     echo "obj-m += " $(basename "$SRC_FILE" .c)".o" \
 	> "$OUTPUT_DIR"/Makefile
 
-    make -C /lib/modules/$(uname -r)/build \
-        M="$OUTPUT_DIR" modules 1>&2
+    make -C "$BUILD_DIR" M="$OUTPUT_DIR" modules 1>&2
     if [ $? -ne 0 ]; then
 	return 1
     fi
